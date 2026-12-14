@@ -357,8 +357,17 @@ def generate(source, output, entry):
         if paths[start] != PurePosixPath("index.html"):
             home = escape(paths[start].as_posix())
             (stage / "index.html").write_text(
-                f'<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={home}">'
-                f'<a href="{home}">{TEAM}</a>', encoding="utf-8"
+                f'''<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="0;url={home}">
+  <title>{TEAM}</title>
+</head>
+<body><a href="{home}">{TEAM}</a></body>
+</html>
+''', encoding="utf-8"
             )
         (stage / "site.css").write_text(stylesheet, encoding="utf-8")
         (stage / ".nojekyll").touch()
