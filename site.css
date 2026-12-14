@@ -80,6 +80,22 @@ main th, main td { border: 1px solid var(--line); padding: .45rem .7rem; }
 main hr { margin: 1.8rem 0; border: 0; border-top: 1px solid var(--line); }
 main time { color: var(--muted); font-size: .85rem; }
 
+.page-navigation {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: .75rem;
+  margin-block: 1.75rem 1rem;
+}
+
+.page-navigation a {
+  padding: .75rem .9rem;
+  border: 1px solid var(--line);
+  color: var(--accent);
+}
+
+.page-navigation a > div { display: grid; gap: .2rem; }
+.page-navigation a span:first-child { color: var(--muted); font-size: .8rem; }
+
 @media (max-width: 760px) {
   .layout { grid-template-columns: minmax(0, 1fr); padding-top: 1.25rem; }
   aside { position: static; max-height: 35vh; border-bottom: 1px solid var(--line); }

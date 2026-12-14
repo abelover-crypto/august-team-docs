@@ -21,6 +21,8 @@ ENTRY = "product-docs/znakomstvo-s-komandoi"
 TEAM = "August Team"
 CONTACT = "august_taylor_seo"
 BOT = "august_team_bot"
+VIRTUAL_NUMBER_BOT = "GreedyProxyBot"
+VIRTUAL_NUMBER_INTRO = "Легенда среди сервисов виртуальных номеров."
 TELEGRAM_HOSTS = {"t.me", "telegram.me", "telegram.dog"}
 TEAM_PATTERN = re.compile(
     r"(?<!\w)(?:come[\s_–-]*true(?:[\s_–-]*learn)?|ком[\s_–-]+тру)"
@@ -34,6 +36,10 @@ TELEGRAM_PATTERN = re.compile(
 MENTION_PATTERN = re.compile(r"(?<![\w@])@([a-zA-Z][a-zA-Z0-9_]{3,31})(?![\w@])")
 EMAIL_PATTERN = re.compile(r"\b[\w.+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b")
 PHONE_PATTERN = re.compile(r"(?<!\w)(?:\+\d{1,3}|8)\s*\(\d{3}\)\s*\d{3}[-\s]\d{2}[-\s]\d{2}\b")
+CHANNEL_NOTICE = re.compile(
+    rf"информационный\s+канал\s*\(\s*подписка\s+обязательна\s*\)\s*:\s*@{CONTACT}\b",
+    re.IGNORECASE,
+)
 REMOVE_TAGS = "script, style, form, input, button, noscript, template, iframe, object, embed, svg"
 ALLOWED_ATTRIBUTES = {
     "a": {"href", "title", "download"},
@@ -216,6 +222,36 @@ class Assets:
         return self.files[url]
 
 
+def update_page_content(main):
+    for paragraph in main.find_all("p"):
+        text = paragraph.get_text(" ", strip=True)
+        if CHANNEL_NOTICE.search(text):
+            paragraph.decompose()
+        elif text.startswith(VIRTUAL_NUMBER_INTRO):
+            heading = paragraph.find_previous_sibling()
+            if heading and heading.name == "h3":
+                link = heading.select_one(
+                    f'a[href="https://t.me/{BOT}"], a[href="https://t.me/{CONTACT}"]'
+                )
+                if link:
+                    link["href"] = f"https://t.me/{VIRTUAL_NUMBER_BOT}"
+                    link.clear()
+                    link.append(f"@{VIRTUAL_NUMBER_BOT}")
+
+    for section in main.find_all("div", recursive=False):
+        links = section.find_all(recursive=False)
+        if not 1 <= len(links) <= 2 or any(link.name != "a" or not link.get("href") for link in links):
+            continue
+        labels = [link.select_one(":scope > div > span:first-child:has(+ span)") for link in links]
+        if all(labels):
+            section.name = "nav"
+            section["class"] = "page-navigation"
+            section["aria-label"] = "Переход между страницами"
+            for label in labels:
+                label.insert_after(" ")
+            break
+
+
 def clean_content(main, url, current_path, paths, scope, host, handles, assets):
     header = main.select_one("header nav")
     if header:
@@ -279,6 +315,7 @@ def clean_content(main, url, current_path, paths, scope, host, handles, assets):
                 del element[attribute]
             elif attribute in {"title", "alt"}:
                 element[attribute] = replace_text(element[attribute], handles)
+    update_page_content(main)
     return re.sub(
         r"[ \t]+(?=\r?\n)",
         lambda match: "".join("&#32;" if char == " " else "&#9;" for char in match[0]),
